@@ -6,8 +6,17 @@
     {
       "accountNumber": "NL89ABNA0123456789",
       "description": "ABN AMRO Spaarrekening",
+      "balanceDate": "01-01-2023",
       "amounts": {
         "bank": { "balance": 31400 }
+      }
+    },
+    {
+      "accountNumber": "NL89ABNA0123456789",
+      "description": "ABN AMRO Spaarrekening",
+      "balanceDate": "31-12-2023",
+      "amounts": {
+        "bank": { "balance": 33150 }
       }
     }
   ],

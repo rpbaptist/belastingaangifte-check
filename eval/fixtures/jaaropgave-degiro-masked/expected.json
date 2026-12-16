@@ -6,6 +6,7 @@
     {
       "accountNumber": "******ist",
       "description": "DEGIRO beleggingsrekening",
+      "balanceDate": "01-01-2023",
       "amounts": {
         "broker": { "balance": 22450, "dividend": 540 }
       }
@@ -13,6 +14,7 @@
     {
       "accountNumber": "DE89370400440532013000",
       "description": "flatexDEGIRO Geldrekening EUR",
+      "balanceDate": "01-01-2023",
       "amounts": {
         "bank": { "balance": 500 }
       }

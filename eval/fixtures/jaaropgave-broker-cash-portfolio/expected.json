@@ -6,6 +6,7 @@
     {
       "accountNumber": "SAXO1234567",
       "description": "Beleggingsrekening",
+      "balanceDate": "01-01-2023",
       "amounts": {
         "bank": { "balance": -450 },
         "broker": { "balance": 14780 }
