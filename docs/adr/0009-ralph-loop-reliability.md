@@ -2,7 +2,8 @@
 
 > **Superseded by [ADR 0012](0012-ralph-loop-drops-state-loss-detection.md).** The
 > loop no longer writes progress notes, and the state-loss detector and its
-> `session-limit-seen` label are removed.
+> `session-limit-seen` label are removed. [ADR 0013](0013-remove-ralph-loop.md) later
+> removed the loop itself.
 
 The unattended RALPH loop (`loop.sh` + `.sandcastle/`) retries an issue across Claude
 session-limit resets. A retry that re-explores the codebase from scratch every time

@@ -1,5 +1,7 @@
 # ADR 0011: RALPH loop — three build-harness outcomes, not two
 
+> **Superseded by [ADR 0013](0013-remove-ralph-loop.md).** The RALPH loop is removed.
+
 `main.mts` used to tell `loop.sh` one of two things: exit 0 for success, non-zero
 for failure. That is not enough information, because the review pass has a third
 result it cannot express.
