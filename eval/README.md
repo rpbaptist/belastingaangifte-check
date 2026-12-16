@@ -109,8 +109,8 @@ savings balance are the same figures declared there:
   `notarisafrekening-2023` settles, reporting the year-end debt as an explicit "Nihil" rather
   than a numeral zero.
 - `jaaropgave-two-balance-columns` — start-of-year and end-of-year balances printed side by
-  side; Box 3 uses the 1 January peildatum, so the correct reading takes the left column, not
-  the right one or an average of the two.
+  side. The correct reading transcribes both, each with its own `balanceDate`; choosing the
+  1 January balance is policy and happens in `lib/balance-date.ts`.
 
 ## Interpretation fixtures
 

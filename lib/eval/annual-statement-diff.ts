@@ -1,12 +1,13 @@
 import type { AnnualStatementData, AccountData, AccountAmounts } from "@/lib/types";
 import { normalize } from "@/lib/account-normalizer";
+import { parsePrintedDate } from "@/lib/balance-date";
 
 // Perception eval: score an extracted jaaropgave against a known-correct fixture (ADR 0009).
 // A sibling to lib/eval/diff.ts (TaxReturnData) — the two data shapes don't overlap enough to
 // share a diff, but the intent is the same: normalise away differences that are not misreads
 // and name the ones that are, per account and per amount field.
 
-export type AccountMismatchField = "accountNumber" | "description" | "amounts";
+type AccountMismatchField = "accountNumber" | "description" | "balanceDate" | "amounts";
 
 export interface AmountFieldDiff {
   /** e.g. "bank.balance" */
@@ -45,6 +46,16 @@ const normAccount = (account: string): string => normalize(account);
 const normDescription = (description: string): string =>
   description.trim().replace(/\s+/g, " ").toLowerCase();
 
+// Two spellings of one date are the same reading ("01-01-2023", "1 januari 2023"). A date that
+// cannot be read is compared as text, so it never equals a missing one.
+function sameBalanceDate(expected: AccountData, actual: AccountData): boolean {
+  const key = ({ balanceDate }: AccountData) =>
+    balanceDate === undefined
+      ? null
+      : JSON.stringify(parsePrintedDate(balanceDate) ?? balanceDate.trim());
+  return key(expected) === key(actual);
+}
+
 function diffAmounts(expected: AccountAmounts, actual: AccountAmounts): AmountFieldDiff[] {
   const categories = new Set([...Object.keys(expected), ...Object.keys(actual)]);
   const diffs: AmountFieldDiff[] = [];
@@ -72,6 +83,7 @@ function differingFields(expected: AccountData, actual: AccountData): AccountMis
     differing.push("accountNumber");
   if (normDescription(expected.description) !== normDescription(actual.description))
     differing.push("description");
+  if (!sameBalanceDate(expected, actual)) differing.push("balanceDate");
   if (diffAmounts(expected.amounts, actual.amounts).length > 0) differing.push("amounts");
   return differing;
 }
@@ -79,6 +91,7 @@ function differingFields(expected: AccountData, actual: AccountData): AccountMis
 const isExact = (expected: AccountData, actual: AccountData): boolean =>
   normAccount(expected.accountNumber) === normAccount(actual.accountNumber) &&
   normDescription(expected.description) === normDescription(actual.description) &&
+  sameBalanceDate(expected, actual) &&
   diffAmounts(expected.amounts, actual.amounts).length === 0;
 
 function totalAmount(amounts: AccountAmounts): number {
@@ -98,9 +111,12 @@ function totalAmount(amounts: AccountAmounts): number {
 // than as one missing row and one unexpected row.
 function findMatch(target: AccountData, actual: AccountData[], used: boolean[]): number {
   const targetAccount = normAccount(target.accountNumber);
-  const byAccount = actual.findIndex(
-    (a, i) => !used[i] && normAccount(a.accountNumber) === targetAccount
-  );
+  const isSameAccount = (a: AccountData, i: number) =>
+    !used[i] && normAccount(a.accountNumber) === targetAccount;
+  // One account can be printed at several dates, so prefer the entry with the same date.
+  const byDate = actual.findIndex((a, i) => isSameAccount(a, i) && sameBalanceDate(target, a));
+  if (byDate >= 0) return byDate;
+  const byAccount = actual.findIndex(isSameAccount);
   if (byAccount >= 0) return byAccount;
 
   let best = -1;
@@ -194,7 +210,8 @@ export function isAnnualStatementPass(diff: AnnualStatementDiff): boolean {
 }
 
 function describeAccount(account: AccountData): string {
-  return `"${account.description}" [${account.accountNumber}]`;
+  const date = account.balanceDate === undefined ? "" : ` per ${account.balanceDate}`;
+  return `"${account.description}" [${account.accountNumber}]${date}`;
 }
 
 // Human-readable per-field report for the runner. Kept here (not in the script) so the exact

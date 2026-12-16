@@ -49,7 +49,7 @@ function withEachRowRemoved(input: ExtractedData): { label: string; input: Extra
   input.annualStatements.forEach((statement, s) => {
     statement.accounts.forEach((account, a) => {
       variants.push({
-        label: `jaaropgave: ${statement.institution} ${account.accountNumber}`,
+        label: `jaaropgave: ${statement.institution} ${account.accountNumber}${account.balanceDate ? ` per ${account.balanceDate}` : ""}`,
         input: {
           ...input,
           annualStatements: input.annualStatements.map((st, t) =>
@@ -84,6 +84,8 @@ describe("Interpretation fixture aangifte-2023", () => {
     "aangifte: Eigenwoningforfait 2650",
     // Repaid mid-year via the home sale; suppressed from notFilledIn (isMidYearClosedMortgage).
     "jaaropgave: ABN AMRO 5372441180",
+    // An end-of-year balance belongs to the following year's aangifte (lib/balance-date.ts).
+    "jaaropgave: ABN AMRO NL89ABNA0123456789 per 31-12-2023",
     // The joint account's second copy. The first copy (partner A) matches the aangifte row,
     // so the second adds no row; removing both copies is visible (asserted below).
     "jaaropgave: ING NL22 INGB 0673 3457 85",

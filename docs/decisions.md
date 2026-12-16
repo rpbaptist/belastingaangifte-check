@@ -22,6 +22,8 @@ Decisions made during project design, with reasoning. Reference this when resumi
 
 **Alternative rejected:** User selects institution type per uploaded jaaropgave.
 
+**Scope:** `institutionType` describes the issuer only. No amount is resolved from it, because one document can carry accounts of several kinds (a bank statement with hypotheken). See `lib/amount-resolution.ts`.
+
 ---
 
 ## 3. Matching done in TypeScript (reconciliation), not by the LLM

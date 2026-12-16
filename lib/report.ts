@@ -1,4 +1,5 @@
 import { categorize, type AmountMismatch } from "./categorizer";
+import { selectStartOfYearBalances } from "./balance-date";
 import { reconcile } from "./reconciler";
 import { runRuleChecks } from "./rule-checks";
 import { duplicateRowsFinding, unresolvedAmountFinding, validateStatements } from "./validation";
@@ -27,7 +28,7 @@ export type DeterministicReport = {
 };
 
 /**
- * Deterministic report seam: Reconciliation, Categorization, rule checks and the
+ * Deterministic report seam: balance-date selection, Reconciliation, Categorization, rule checks and the
  * Validation layer behind one pure call. No network calls, no environment reads, no LLM —
  * Analysis stays in `analyzeDocuments`. Deterministic for a given `language`; `rulePoints`
  * and `findings` titles vary across languages.
@@ -35,17 +36,21 @@ export type DeterministicReport = {
  * `findings` (what the tool could not read) are kept separate from `rulePoints`/aandachtspunten
  * (statements about the filer's tax position) — see ADR 0008.
  *
+ * Policy transforms run here, not before the extraction cache: the cache holds what the page
+ * prints, so a policy change costs no new extraction.
+ *
  * `propertyStatements` (notarisafrekening, WOZ-beschikking, makelaarsnota) never reach
  * `reconcile`/`categorize` — per the ADR 0002 amendment they carry no rekeningnummer and are
  * never matched against the aangifte, only listed and validated.
  */
 export function buildReport(
   taxReturn: TaxReturnData,
-  annualStatements: AnnualStatementData[],
+  extractedStatements: AnnualStatementData[],
   propertyStatements: PropertyStatementData[],
   unrecognizedDocuments: UnrecognizedDocument[],
   language: Language
 ): DeterministicReport {
+  const annualStatements = extractedStatements.map(selectStartOfYearBalances);
   const matchResult = reconcile(taxReturn, annualStatements);
   const {
     covered,

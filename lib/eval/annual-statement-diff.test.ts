@@ -54,6 +54,27 @@ describe("diffAnnualStatement", () => {
     expect(isAnnualStatementPass(diffAnnualStatement(expected, wrongMask))).toBe(false);
   });
 
+  it("accepts another spelling of the same balance date", () => {
+    const expected = doc([account({ balanceDate: "01-01-2023" })]);
+    const actual = doc([account({ balanceDate: "1 januari 2023" })]);
+    expect(isAnnualStatementPass(diffAnnualStatement(expected, actual))).toBe(true);
+  });
+
+  it.each(["31-12-2023", undefined])("reports the balance date %s as misread", (balanceDate) => {
+    const expected = doc([account({ balanceDate: "01-01-2023" })]);
+    const diff = diffAnnualStatement(expected, doc([account({ balanceDate })]));
+    expect(diff.mismatched.map((m) => m.differing)).toEqual([["balanceDate"]]);
+  });
+
+  it("pairs the entries of one account by date when an amount is misread", () => {
+    const start = account({ balanceDate: "01-01-2023", amounts: { bank: { balance: 100 } } });
+    const end = account({ balanceDate: "31-12-2023", amounts: { bank: { balance: 200 } } });
+    const misreadStart = { ...start, amounts: { bank: { balance: 101 } } };
+    const misreadEnd = { ...end, amounts: { bank: { balance: 201 } } };
+    const diff = diffAnnualStatement(doc([start, end]), doc([misreadEnd, misreadStart]));
+    expect(diff.mismatched.map((m) => m.differing)).toEqual([["amounts"], ["amounts"]]);
+  });
+
   it("names the exact amount path that was misread", () => {
     const expected = doc([account({ amounts: { bank: { balance: 15600 } } })]);
     const actual = doc([account({ amounts: { bank: { balance: 15500 } } })]);

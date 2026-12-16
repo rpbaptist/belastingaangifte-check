@@ -8,7 +8,7 @@ export function buildRetrievalQuery(amountMismatches: AmountMismatch[]): string 
   const topics = new Set<string>();
   for (const m of amountMismatches) {
     topics.add(m.aangifte.field);
-    topics.add(m.jaaropgave.statement.institutionType);
+    for (const kind of Object.keys(m.jaaropgave.account.amounts)) topics.add(kind);
     const mortgageType = m.jaaropgave.statement.metadata.mortgageType;
     if (mortgageType) topics.add(`hypotheek ${mortgageType}`);
   }

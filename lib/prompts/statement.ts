@@ -19,6 +19,7 @@ Return ONLY a JSON object, no markdown fences, no explanation. Its shape depends
     {
       "accountNumber": "IBAN or broker account ID",
       "description": "Human-readable label e.g. Spaarrekening",
+      "balanceDate": "01-01-2023",
       "amounts": {
         "bank":     { "balance": 12345, "interest": 234 },
         "broker":   { "dividend": 500, "foreignDividend": 200, "dutchDividendTax": 75, "foreignWithholdingTax": 30 },
@@ -58,12 +59,9 @@ Rules for "jaaropgave":
 - metadata holds any non-numeric fields relevant for tax advice (e.g. mortgageType)
 - Omit fields you cannot determine — never guess
 - Extract account numbers and identifiers exactly as they appear in the document — do not mask, redact, or abbreviate them (e.g. write "johndoe" not "******doe")
-- Dutch IBANs are always exactly 18 characters: NL + 2 check digits + 4-letter bank code + 10 digits (e.g. NL52INGB0007782752). If your extracted IBAN has more or fewer than 18 characters, re-read the document carefully — you have likely included an adjacent digit or missed one
-- IMPORTANT — balance date for box 3: the Belastingdienst uses the balance on 1 januari of the tax year (= 31 december of the preceding year). Many jaaropgaves show balances at TWO dates: one at the START of the tax year (1 januari [taxYear] or equivalently 31 december [taxYear-1]) and one at the END of the tax year (31 december [taxYear]). Extract ONLY the start-of-year balance. The end-of-year balance belongs to the FOLLOWING year's aangifte — do NOT extract it as a separate account entry. If only 31 december [taxYear] is shown and there is no start-of-year balance, do not extract a bank.balance — the balance cannot be reported in the current tax year's aangifte
-- Broker accounts with a geldrekening/cash component: many broker jaaropgaves show two separate components per 1 januari — a cash balance and a portfolio (beleggingen) value. The aangifte lists these separately in box 3. When both are present, put them in the SAME account entry: { "bank": { "balance": <cash per 1 jan> }, "broker": { "balance": <portfolio per 1 jan, EXCLUDING cash>, "dividend": ... } }. Do NOT combine them into a single number.
-- For DEGIRO specifically, always extract EXACTLY TWO separate account entries:
-  1. DEGIRO beleggingsrekening — accountNumber = the broker account ID / username (e.g. "johndoe"); broker.balance = Totale portefeuillewaarde MINUS Cash & Cash Fund per 1 januari; bank.balance = Cash & Cash Fund amount per 1 januari
-  2. flatexDEGIRO Geldrekening EUR — accountNumber = the German IBAN (e.g. "DE89370400440532013000"); bank.balance = the Cash & Cash Fund balance per 1 januari (same value as bank.balance in entry 1)
+- balanceDate is the date printed with a balance, copied exactly as printed including the year (e.g. "01-01-2023", "31 december 2022"). Use null when no date is printed with it
+- If balances are printed at more than one date, transcribe all of them: one account entry per date, with the same accountNumber and description and each with its own balanceDate. Put amounts that are not a balance (interest, dividend, tax) on the first of those entries only
+- Make one account entry per account number printed. If a cash balance (geldrekening) and a portfolio value (beleggingen) are printed under the SAME account number, put them in the same entry: { "bank": { "balance": <cash> }, "broker": { "balance": <portfolio, excluding cash> } }. If the cash has its OWN account number, give it its own entry and do not repeat it on the portfolio entry. Never add the two together. If the portfolio is printed only as a total that includes cash, subtract the printed cash from it
 
 ── documentKind "notarisafrekening" | "wozBeschikking" | "makelaarsnota" ──
 {

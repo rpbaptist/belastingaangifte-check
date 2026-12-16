@@ -40,6 +40,10 @@ export interface AccountData {
   accountNumber: string;
   description: string;
   amounts: AccountAmounts;
+  // The date the entry's balances refer to, exactly as printed ("01-01-2023", "31 december
+  // 2022"). A document printing balances at several dates yields one entry per date;
+  // `selectStartOfYearBalances` (lib/balance-date.ts) picks the one box 3 uses.
+  balanceDate?: string;
 }
 
 export interface TaxReturnData {
@@ -166,6 +170,14 @@ export interface SignContradictionFinding {
   proposedCorrection: { before: number | null; after: number | null };
 }
 
+// A rekeningnummer shaped like an IBAN that fails its checksum or length. Institution is
+// absent when the number was read from the aangifte.
+interface InvalidIbanFinding {
+  kind: "invalidIban";
+  institution?: string;
+  accountNumber: string;
+}
+
 // A bewijsstuk that matched none of the known document kinds. Institution is only present
 // when the extractor could read one.
 export interface UnrecognizedDocumentFinding {
@@ -179,6 +191,7 @@ export type FindingVariant =
   | UnknownAmountKindFinding
   | UnresolvedAmountFinding
   | SignContradictionFinding
+  | InvalidIbanFinding
   | UnrecognizedDocumentFinding;
 
 export type Finding = { title: string; detail: string } & FindingVariant;

@@ -30,6 +30,22 @@ describe("AnnualStatementSchema", () => {
     expect(() => AnnualStatementSchema.parse(bad)).toThrow();
   });
 
+  it("keeps the balance date as printed", () => {
+    const result = AnnualStatementSchema.parse({
+      ...validStatement,
+      accounts: [{ ...validStatement.accounts[0], balanceDate: "01-01-2025" }],
+    });
+    expect(result.accounts[0].balanceDate).toBe("01-01-2025");
+  });
+
+  it("treats a null balance date as absent", () => {
+    const result = AnnualStatementSchema.parse({
+      ...validStatement,
+      accounts: [{ ...validStatement.accounts[0], balanceDate: null }],
+    });
+    expect(result.accounts[0].balanceDate).toBeUndefined();
+  });
+
   it("coerces unknown institutionType to 'other'", () => {
     const result = AnnualStatementSchema.parse({ ...validStatement, institutionType: "pension" });
     expect(result.institutionType).toBe("other");

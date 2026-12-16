@@ -25,6 +25,8 @@ export const AccountDataSchema = z.object({
   accountNumber: z.string(),
   description: z.string(),
   amounts: AccountAmountsSchema,
+  // As printed; lib/balance-date.ts reads it. null from the LLM means "no date shown".
+  balanceDate: z.string().optional().catch(undefined),
 });
 
 export const AnnualStatementSchema = z.object({

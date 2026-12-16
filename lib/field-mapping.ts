@@ -26,7 +26,6 @@ export const FIELD_AMOUNT_OVERRIDES: Array<{
     amountPath: ["other", "premiumPaid"] as const,
     negate: true,
   },
-  { fieldIncludes: "rente", amountPath: ["mortgage", "interestPaid"] as const, negate: true },
   { fieldIncludes: "dividend", amountPath: ["broker", "dividend"] as const },
 ].sort((a, b) => b.fieldIncludes.length - a.fieldIncludes.length);
 

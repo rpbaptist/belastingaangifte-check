@@ -6,6 +6,7 @@
     {
       "accountNumber": "NL18RABO0332211004",
       "description": "Rabobank Spaarrekening",
+      "balanceDate": "01-01-2023",
       "amounts": { "bank": { "balance": 13250 } }
     },
     {
