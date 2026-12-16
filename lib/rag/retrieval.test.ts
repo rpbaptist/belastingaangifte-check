@@ -35,7 +35,7 @@ function makeMismatch(overrides: Partial<AmountMismatch> = {}): AmountMismatch {
 }
 
 describe("buildRetrievalQuery", () => {
-  it("includes the aangifte field and institution type from each mismatch", () => {
+  it("includes the aangifte field and the account's amount kinds from each mismatch", () => {
     const query = buildRetrievalQuery([makeMismatch()]);
     expect(query).toContain("Hypotheekrente");
     expect(query).toContain("mortgage");

@@ -58,6 +58,24 @@ describe("buildReport", () => {
     expect(result.rulePoints).toEqual([]);
   });
 
+  it("compares the start-of-year balance when a jaaropgave prints two dates", () => {
+    const taxReturn = makeTaxReturn({ entries: [makeTaxReturn().entries[0]] });
+    const entry = { accountNumber: "NL01TEST", description: "Betaalrekening" };
+    const statements = makeStatements({
+      accounts: [
+        { ...entry, balanceDate: "31-12-2024", amounts: { bank: { balance: 1300, interest: 9 } } },
+        { ...entry, balanceDate: "31 december 2023", amounts: { bank: { balance: 1000 } } },
+      ],
+    });
+
+    const result = buildReport(taxReturn, statements, [], [], "nl");
+
+    expect(result.covered.map((c) => c.amountStatement)).toEqual([1000]);
+    expect(result.amountMismatches).toEqual([]);
+    expect(result.notFilledIn).toEqual([]);
+    expect(result.findings).toEqual([]);
+  });
+
   it("places an unmatched aangifte entry in missingStatement (Jaaropgave ontbreekt)", () => {
     const result = buildReport(makeTaxReturn(), makeStatements(), [], [], "nl");
 

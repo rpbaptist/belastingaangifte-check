@@ -261,6 +261,11 @@ export const translations = {
     nl: "Het bewijsstuk van {institution} bevat een bedrag van het soort '{category}' dat verderop in de vergelijking niet wordt gebruikt.",
     en: "The supporting document from {institution} carries an amount of kind '{category}' that nothing downstream in the comparison uses.",
   },
+  invalidIbanTitle: { nl: "Ongeldig IBAN", en: "Invalid IBAN" },
+  invalidIbanExplanation: {
+    nl: "Het IBAN {accountNumber} in {source} is niet geldig. Waarschijnlijk is een teken verkeerd gelezen — controleer het rekeningnummer in het document.",
+    en: "The IBAN {accountNumber} in {source} is not valid. A character was probably misread — check the account number in the document.",
+  },
   unrecognizedDocumentTitle: { nl: "Document niet herkend", en: "Document not recognised" },
   unrecognizedDocumentExplanation: {
     nl: "Het document{institution} kon niet worden herkend als jaaropgave, notarisafrekening, WOZ-beschikking of makelaarsnota. Er is niets met de inhoud gedaan — controleer dit bestand zelf.",
@@ -354,6 +359,24 @@ export function formatUnknownAmountKind(
   return translate("unknownAmountKindExplanation", language)
     .replace("{category}", category)
     .replace("{institution}", institution);
+}
+
+export function formatInvalidIban(
+  accountNumber: string,
+  institution: string | undefined,
+  language: Language
+): string {
+  const source =
+    language === "en"
+      ? institution
+        ? `the supporting document from ${institution}`
+        : "the tax return"
+      : institution
+        ? `het bewijsstuk van ${institution}`
+        : "de aangifte";
+  return translate("invalidIbanExplanation", language)
+    .replace("{accountNumber}", accountNumber)
+    .replace("{source}", source);
 }
 
 export function formatUnrecognizedDocument(institution: string, language: Language): string {

@@ -19,8 +19,9 @@ describe("resolveAmountOverride", () => {
     expect(resolveAmountOverride("inkomsten uit werk", amounts)).toBe(60000);
   });
 
-  it("maps 'rente' to mortgage.interestPaid negated", () => {
-    expect(resolveAmountOverride("aftrekbare rente van schuld", amounts)).toBe(-8400);
+  it("does not resolve mortgage interest from the label 'rente'", () => {
+    // The account's own kinds and the box decide that (lib/amount-resolution.ts).
+    expect(resolveAmountOverride("aftrekbare rente van schuld", amounts)).toBeNull();
   });
 
   it("maps 'arbeidsongeschiktheid' to other.premiumPaid negated", () => {

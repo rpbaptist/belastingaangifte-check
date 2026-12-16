@@ -9,8 +9,11 @@ import type {
 import type { MatchedPair } from "./reconciler";
 import type { DuplicateRowCollapsed } from "./categorizer";
 import { formatEuro } from "./format";
+import { normalize } from "./account-normalizer";
+import { isInvalidIban } from "./iban";
 import {
   formatDuplicateRowsCollapsed,
+  formatInvalidIban,
   formatSignContradiction,
   formatTaxYearMismatch,
   formatUnknownAmountKind,
@@ -82,6 +85,27 @@ function propertyAmountFindings(statement: PropertyStatementData, language: Lang
         field: a.label,
       })
     );
+}
+
+// One finding per invalid number per document: a rekeningnummer can occur on several rows.
+function invalidIbanFindings(
+  accountNumbers: (string | null)[],
+  institution: string | undefined,
+  language: Language
+): Finding[] {
+  const invalid = new Map<string, string>();
+  for (const accountNumber of accountNumbers) {
+    if (accountNumber === null || !isInvalidIban(accountNumber)) continue;
+    const key = normalize(accountNumber);
+    if (!invalid.has(key)) invalid.set(key, accountNumber);
+  }
+  return [...invalid.values()].map((accountNumber) => ({
+    kind: "invalidIban",
+    title: translate("invalidIbanTitle", language),
+    detail: formatInvalidIban(accountNumber, institution, language),
+    ...(institution !== undefined ? { institution } : {}),
+    accountNumber,
+  }));
 }
 
 function unknownKindFinding(
@@ -188,8 +212,8 @@ export function duplicateRowsFinding(
  * a rule may attach a proposed correction as data on its finding, but applying it is a
  * separate, named transform the caller invokes.
  *
- * Covers the statement-level checks: tax year mismatch, sign contradiction, amounts of a kind
- * nothing downstream understands (jaaropgave categories and property-bewijsstuk kinds alike),
+ * Covers the statement-level checks: tax year mismatch, invalid IBAN, sign contradiction,
+ * amounts of a kind nothing downstream understands (jaaropgave categories and property-bewijsstuk kinds alike),
  * and documents that matched none of the recognised kinds at all. Reading failures that only
  * surface once aangifte and bewijsstuk are matched (an unresolvable amount, a collapsed
  * duplicate) are produced by the categorizer and folded into the same findings channel by
@@ -202,10 +226,21 @@ export function validateStatements(
   unrecognizedDocuments: UnrecognizedDocument[],
   language: Language
 ): Finding[] {
-  const findings: Finding[] = [];
+  const findings: Finding[] = invalidIbanFindings(
+    taxReturn.entries.map((e) => e.accountNumber),
+    undefined,
+    language
+  );
   for (const statement of annualStatements) {
     const yearFinding = taxYearFinding(statement, taxReturn.taxYear, language);
     if (yearFinding) findings.push(yearFinding);
+    findings.push(
+      ...invalidIbanFindings(
+        statement.accounts.map((a) => a.accountNumber),
+        statement.institution,
+        language
+      )
+    );
     for (const account of statement.accounts) {
       findings.push(...accountFindings(statement, account, language));
     }

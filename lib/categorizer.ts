@@ -8,40 +8,7 @@ import type {
   MissingStatementItem,
   NotFilledInItem,
 } from "./types";
-import { resolveAmountOverride } from "./field-mapping";
-
-function getJaaropgaveAmount(pair: MatchedPair): number | null {
-  const fieldLower = pair.aangifte.field.toLowerCase();
-  const amounts = pair.jaaropgave.account.amounts;
-  const institutionType = pair.jaaropgave.statement.institutionType;
-
-  const override = resolveAmountOverride(fieldLower, amounts);
-  if (override !== null) return override;
-
-  switch (institutionType) {
-    case "bank":
-      return amounts.bank?.balance ?? null;
-    case "broker": {
-      const bankBalance = amounts.bank?.balance;
-      const brokerBalance = amounts.broker?.balance;
-      if (bankBalance != null && brokerBalance != null) {
-        // Both components present (cash + portfolio). Pick the one closest to the aangifte
-        // amount so that products like ASN Themabeleggen (larger balance in bank.balance)
-        // don't get compared against the wrong component.
-        const aangifte = pair.aangifte.amount;
-        return Math.abs(aangifte - bankBalance) <= Math.abs(aangifte - brokerBalance)
-          ? bankBalance
-          : brokerBalance;
-      }
-      return brokerBalance ?? bankBalance ?? null;
-    }
-    case "mortgage":
-      // Unrecognised mortgage field — fall back to interest as primary amount (negated)
-      return amounts.mortgage?.interestPaid != null ? -amounts.mortgage.interestPaid : null;
-    default:
-      return null;
-  }
-}
+import { amountsAgree, resolveStatementAmounts } from "./amount-resolution";
 
 // remainingDebt and openingDebt are balance figures (schuld), not declarable amounts — a
 // mortgage account with only a debt balance and no interestPaid has nothing to declare, so
@@ -80,10 +47,6 @@ export type CategorizationResult = {
   unresolved: MatchedPair[];
   duplicateRowsCollapsed: DuplicateRowCollapsed[];
 };
-
-export function isEndOfYearAccount(statement: AnnualStatementData, account: AccountData): boolean {
-  return account.description.toLowerCase().includes(`31 december ${statement.taxYear}`);
-}
 
 // A mortgage where interest paid is a tiny fraction of the debt was likely discharged
 // mid-year (e.g. €104 on €89,956 ≈ 0.1%). Not a filing omission — suppress from
@@ -150,14 +113,15 @@ export function categorize(matchResult: MatchResult): CategorizationResult {
   const amountMismatches: AmountMismatch[] = [];
   const unresolved: MatchedPair[] = [];
 
-  for (const pair of matchResult.matched) {
-    const amountStatement = getJaaropgaveAmount(pair);
+  const statementAmounts = resolveStatementAmounts(matchResult.matched);
+  for (const [i, pair] of matchResult.matched.entries()) {
+    const amountStatement = statementAmounts[i];
 
     if (amountStatement == null) {
       // Its own outcome. Reporting the aangifte figure here as `amountStatement` would echo
       // the filer's own number back as though a bewijsstuk confirmed it.
       unresolved.push(pair);
-    } else if (Math.abs(pair.aangifte.amount - amountStatement) <= 1) {
+    } else if (amountsAgree(pair.aangifte.amount, amountStatement)) {
       covered.push({
         field: pair.aangifte.field,
         accountNumber: pair.aangifte.accountNumber ?? pair.jaaropgave.account.accountNumber,
@@ -179,10 +143,8 @@ export function categorize(matchResult: MatchResult): CategorizationResult {
 
   const notFilledIn: NotFilledInItem[] = matchResult.onlyInJaaropgave
     .filter(
-      ({ statement, account }) =>
-        primaryDisplayAmount(account.amounts) !== 0 &&
-        !isEndOfYearAccount(statement, account) &&
-        !isMidYearClosedMortgage(account)
+      ({ account }) =>
+        primaryDisplayAmount(account.amounts) !== 0 && !isMidYearClosedMortgage(account)
     )
     .map(({ statement, account }) => ({
       accountNumber: account.accountNumber,

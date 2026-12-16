@@ -208,8 +208,9 @@
     ]
   },
   "findings": {
-    "count": 3,
+    "count": 16,
     "byKind": {
+      "invalidIban": 13,
       "unknownAmountKind": 2,
       "duplicateRow": 1
     }

@@ -94,6 +94,30 @@ describe("validateStatements", () => {
     expect(finding.proposedCorrection).toEqual({ before: -75, after: 75 });
   });
 
+  it("reports an invalid IBAN once per document, naming where it was read", () => {
+    const account = {
+      accountNumber: "NL22INGB0673345786",
+      description: "Betaalrekening",
+      amounts: { bank: { balance: 1000 } },
+    };
+    const taxReturn: TaxReturnData = {
+      taxYear: 2024,
+      entries: [{ box: "3", field: "ING", accountNumber: "NL22 INGB 0673 3457 86", amount: 1000 }],
+    };
+    const statement = makeStatement({ accounts: [account, { ...account, description: "Spaar" }] });
+
+    const findings = validateStatements(taxReturn, [statement], [], [], "nl");
+
+    expect(findings.map((f) => f.kind)).toEqual(["invalidIban", "invalidIban"]);
+    const [fromTaxReturn, fromStatement] = findings;
+    assertKind(fromTaxReturn, "invalidIban");
+    assertKind(fromStatement, "invalidIban");
+    expect(fromTaxReturn.institution).toBeUndefined();
+    expect(fromTaxReturn.detail).toContain("de aangifte");
+    expect(fromStatement.institution).toBe("TestBank");
+    expect(fromStatement.detail).toContain("NL22INGB0673345786");
+  });
+
   it("does not flag a negative bank balance (a legitimate overdraft)", () => {
     // A current account can be genuinely negative; flagging it would drown the real misreads.
     const statement = makeStatement({

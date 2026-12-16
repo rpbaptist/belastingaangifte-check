@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categorize, isEndOfYearAccount, isMidYearClosedMortgage } from "./categorizer";
+import { categorize, isMidYearClosedMortgage } from "./categorizer";
 import type { MatchResult } from "./reconciler";
 import type { AnnualStatementData, TaxReturnEntry } from "./types";
 
@@ -333,7 +333,7 @@ describe("categorize — €1 tolerance", () => {
   });
 
   it("reports an unresolvable amount as its own outcome, never covered", () => {
-    // institution "other" with no recognized fields → getJaaropgaveAmount returns null.
+    // The account carries only a wage, and the row is not a wage row → no amount to compare.
     // The pipeline could not read a bewijsstuk amount, so this must not pass as a confirmed
     // match. It lands in `unresolved`, and crucially the aangifte figure is not echoed back
     // as though a jaaropgave agreed with it. (Inverts the pre-#107 "unknown → covered" rule.)
@@ -604,48 +604,6 @@ describe("categorize — mid-year closed mortgage", () => {
       makeMatchResult({ onlyInJaaropgave: [{ statement, account: statement.accounts[0] }] })
     );
     expect(result.notFilledIn).toHaveLength(1);
-  });
-});
-
-describe("isEndOfYearAccount", () => {
-  const base = {
-    institution: "ASN",
-    institutionType: "bank" as const,
-    taxYear: 2024,
-    accounts: [],
-    metadata: {},
-  };
-
-  it("matches description containing '31 december <taxYear>'", () => {
-    const account = {
-      accountNumber: "NL01",
-      description: "Stand op 31 december 2024",
-      amounts: {},
-    };
-    expect(isEndOfYearAccount(base, account)).toBe(true);
-  });
-
-  it("returns false when description does not contain the year-end phrase", () => {
-    const account = { accountNumber: "NL01", description: "Spaarrekening", amounts: {} };
-    expect(isEndOfYearAccount(base, account)).toBe(false);
-  });
-
-  it("is case-insensitive", () => {
-    const account = {
-      accountNumber: "NL01",
-      description: "Stand Op 31 December 2024",
-      amounts: {},
-    };
-    expect(isEndOfYearAccount(base, account)).toBe(true);
-  });
-
-  it("returns false for the wrong year", () => {
-    const account = {
-      accountNumber: "NL01",
-      description: "Stand op 31 december 2023",
-      amounts: {},
-    };
-    expect(isEndOfYearAccount(base, account)).toBe(false);
   });
 });
 

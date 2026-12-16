@@ -147,6 +147,9 @@ lib/
   parse-llm-json.ts               shared JSON parser
   account-normalizer.ts           strip whitespace / prefixes from account numbers
   reconciler.ts                   primary IBAN match + secondary amount match
+  balance-date.ts                 selects the balance at 1 January of the tax year
+  amount-resolution.ts            picks the jaaropgave amount each aangifte row is compared with
+  iban.ts                         IBAN checksum and length check
   categorizer.ts                  maps matched pairs → covered / missing / mismatches
   field-mapping.ts                FIELD_AMOUNT_OVERRIDES table + resolveAmountOverride
   rule-checks.ts                  deterministic attention points from statement metadata
