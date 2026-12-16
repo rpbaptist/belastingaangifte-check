@@ -1,5 +1,7 @@
 # ADR 0012: RALPH loop — drop loop-written progress notes and state-loss detection
 
+> **Superseded by [ADR 0013](0013-remove-ralph-loop.md).** The RALPH loop is removed.
+
 Supersedes [ADR 0009](0009-ralph-loop-reliability.md).
 
 ADR 0009 chose a durable GitHub label (`session-limit-seen`) cross-checked against a

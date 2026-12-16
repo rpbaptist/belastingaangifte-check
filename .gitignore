@@ -32,7 +32,6 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
-!.sandcastle/.env.example
 
 # mise local overrides (may contain secrets)
 mise.local.toml
@@ -53,6 +52,3 @@ next-env.d.ts
 
 # fallow
 .fallow/
-
-# RALPH loop run logs
-/ralph-logs/
