@@ -7,7 +7,7 @@ import { parsePrintedDate } from "@/lib/balance-date";
 // share a diff, but the intent is the same: normalise away differences that are not misreads
 // and name the ones that are, per account and per amount field.
 
-export type AccountMismatchField = "accountNumber" | "description" | "balanceDate" | "amounts";
+type AccountMismatchField = "accountNumber" | "description" | "balanceDate" | "amounts";
 
 export interface AmountFieldDiff {
   /** e.g. "bank.balance" */

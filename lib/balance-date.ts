@@ -6,7 +6,7 @@ import type { AccountAmounts, AccountData, AnnualStatementData } from "./types";
 // with the date printed next to it (`AccountData.balanceDate`), and this module decides
 // which one belongs in this year's aangifte. Tax policy, so it lives here, not in the prompt.
 
-export type PrintedDate = { year: number; month: number; day: number };
+type PrintedDate = { year: number; month: number; day: number };
 
 const MONTHS: Record<string, number> = {
   jan: 1,

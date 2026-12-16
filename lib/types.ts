@@ -172,7 +172,7 @@ export interface SignContradictionFinding {
 
 // A rekeningnummer shaped like an IBAN that fails its checksum or length. Institution is
 // absent when the number was read from the aangifte.
-export interface InvalidIbanFinding {
+interface InvalidIbanFinding {
   kind: "invalidIban";
   institution?: string;
   accountNumber: string;
